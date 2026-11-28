@@ -1,28 +1,24 @@
-# ==============================================================
-#  app.py  ·  El servidor de AeroLista
-#  Desde ahora, cada paso agrega sus rutas nuevas ENCIMA de la
-#  línea que dice ENCENDER EL SERVIDOR (casi al final del archivo).
-# ==============================================================
+# ──────────────────────────────────────────────────────────────
+# ✈️ AeroLista · Servidor de reservas
+# Este archivo conecta la página web con la lista de pasajeros.
+# ──────────────────────────────────────────────────────────────
 
-import traceback                       # 🆕 (paso 28) muestra errores completos en la terminal
+import traceback  # Muestra el detalle de los errores en la terminal.
 
-# Flask:           crea la aplicación
-# jsonify:         🆕 convierte un dict de Python en una respuesta JSON
-# render_template: busca un archivo dentro de templates/ y lo entrega
-# request:         🆕 (paso 29) permite leer lo que nos manda el navegador
+# Flask recibe las solicitudes del navegador y devuelve HTML o JSON.
 from flask import Flask, jsonify, render_template, request
-from werkzeug.exceptions import HTTPException   # 🆕 (paso 28) errores web como "404 no existe"
+from werkzeug.exceptions import HTTPException  # Errores HTTP como 404 y 405.
 
-import verificador                               # 🆕 pruebas automáticas (panel de progreso)
-import revisar                                   # 🆕 revisa lo que retornan tus métodos
-import persistencia                              # 🆕 guarda y lee el archivo JSON
-from lista_pasajeros import ListaPasajeros       # 🆕 la lista enlazada
-from pasajero import Pasajero                    # 🆕 la clase Pasajero (la usaremos en el paso 29)
-from vuelo import VUELO, asiento_existe, total_asientos   # 🆕 más funciones de vuelo.py
+import verificador  # Ejecuta las pruebas del panel de progreso.
+import revisar  # Comprueba el tipo de valor que retorna cada método.
+import persistencia  # Lee y guarda las reservas en archivos JSON.
+from lista_pasajeros import ListaPasajeros
+from pasajero import Pasajero
+from vuelo import VUELO, asiento_existe, total_asientos
 
-# 🆕 La ÚNICA lista enlazada del programa. Vive en la memoria mientras Flask esté encendido.
+# 📋 El servidor comparte esta lista entre todas las solicitudes.
 lista = ListaPasajeros()
-persistencia.cargar(lista)        # lee data/reservas.json y hace ingresar() con cada reserva
+persistencia.cargar(lista)  # Recupera las reservas guardadas al iniciar.
 print(f"  Reservas cargadas en la lista enlazada: {lista.cantidad}")
 
 app = Flask(__name__)
@@ -30,42 +26,39 @@ app = Flask(__name__)
 
 @app.get("/")
 def inicio():
-    # 🆕 render_template hace 3 cosas:
-    #    1. busca templates/index.html
-    #    2. reemplaza cada {{ vuelo.algo }} con el dato de este diccionario
-    #       (por ejemplo {{ vuelo.origen }} → "Guayaquil")
-    #    3. envía el HTML ya completo al navegador
+    # La plantilla recibe los datos del vuelo para construir la página.
     return render_template("index.html", vuelo=VUELO)
 
-# ==============================================================
-#  RESPUESTAS DE LA API: todas tienen la misma forma
-#     { "ok": true/false, "datos": ..., "mensaje": "...", "avisos": [...] }
-# ==============================================================
+
+# ──────────────────────────────────────────────────────────────
+# 📦 Respuestas JSON de la API
+# ──────────────────────────────────────────────────────────────
 def respuesta_ok(datos=None, mensaje="", avisos=None, codigo=200):
-    """Respuesta de ÉXITO. codigo 200 = 'todo bien' (201 = 'creado')."""
+    """Construye una respuesta exitosa con datos y avisos opcionales."""
     return jsonify({
-        "ok": True,                 # salió bien
-        "datos": datos,             # lo que pidió el navegador
-        "mensaje": mensaje,         # un texto para mostrar al usuario
-        "avisos": avisos or [],     # advertencias opcionales (si no hay, lista vacía)
+        "ok": True,
+        "datos": datos,
+        "mensaje": mensaje,
+        "avisos": avisos or [],  # La respuesta incluye una lista aunque esté vacía.
     }), codigo
 
 
 def respuesta_error(mensaje, codigo=400):
-    """Respuesta de ERROR. 400 = datos incorrectos · 404 = no existe."""
+    """Envía el mensaje de error con su código HTTP."""
     return jsonify({"ok": False, "mensaje": mensaje}), codigo
 
 
-# ==============================================================
-#  API: rutas que responden JSON (las llama el JavaScript)
-# ==============================================================
+# ──────────────────────────────────────────────────────────────
+# 🔎 Consultas del vuelo y las reservas
+# ──────────────────────────────────────────────────────────────
 @app.get("/api/vuelo")
 def ver_vuelo():
-    """Datos del avión: el JavaScript los usa para DIBUJAR filas y asientos."""
-    return respuesta_ok(VUELO)      # el diccionario VUELO viaja como JSON
+    """Entrega al navegador los datos para dibujar el mapa de asientos."""
+    return respuesta_ok(VUELO)
+
 
 def a_diccionarios(pasajeros):
-    """[Pasajero, Pasajero, ...]  →  [dict, dict, ...]  (para poder enviarlos como JSON)."""
+    """Convierte cada pasajero en un diccionario para enviarlo como JSON."""
     resultado = []
     for pasajero in pasajeros:
         resultado.append(pasajero.a_diccionario())
@@ -74,164 +67,165 @@ def a_diccionarios(pasajeros):
 
 @app.get("/api/resumen")
 def ver_resumen():
-    """Tablero: cuántas reservas hay y si la lista está vacía."""
-    cantidad = revisar.entero(lista.longitud(), "longitud")            # ✍ TU método
-    vacia = revisar.booleano(lista.esta_vacia(), "esta_vacia")         # ✍ TU método
+    """Devuelve la cantidad de reservas, el estado de la lista y la capacidad."""
+    cantidad = revisar.entero(lista.longitud(), "longitud")
+    vacia = revisar.booleano(lista.esta_vacia(), "esta_vacia")
     return respuesta_ok({"cantidad": cantidad, "vacia": vacia, "total_asientos": total_asientos()})
 
 
 @app.get("/api/reservas")
 def listar_reservas():
-    """LISTAR todas las reservas, o solo una clase si llega ?clase=Ejecutiva"""
-    # request.args son los datos que vienen en la dirección después del ?
-    clase = request.args.get("clase", "")          # si no viene, vale ""
+    """Devuelve todas las reservas o las de la clase indicada."""
+    # El filtro se recibe como parámetro de la URL.
+    clase = request.args.get("clase", "")
     if clase == "":
-        pasajeros = revisar.lista_de_pasajeros(lista.listar(), "listar")                    # ✍ TU método
+        pasajeros = revisar.lista_de_pasajeros(lista.listar(), "listar")
     else:
-        pasajeros = revisar.lista_de_pasajeros(lista.filtrar_por_clase(clase), "filtrar_por_clase")   # ✍
+        pasajeros = revisar.lista_de_pasajeros(lista.filtrar_por_clase(clase), "filtrar_por_clase")
     return respuesta_ok(a_diccionarios(pasajeros))
 
 
 @app.get("/api/reservas/<int:numero>")
 def buscar_reserva(numero):
-    """BUSCAR por número. <int:numero> toma ese pedazo de la dirección y lo vuelve int:
-    /api/reservas/1009  →  numero = 1009"""
-    pasajero = revisar.pasajero_o_none(lista.buscar(numero), "buscar")                       # ✍
+    """Busca una reserva por el número entero que llega en la URL."""
+    pasajero = revisar.pasajero_o_none(lista.buscar(numero), "buscar")
     if pasajero is None:
-        return respuesta_error(f"No existe la reserva #{numero}", 404)    # 404 = no existe
+        return respuesta_error(f"No existe la reserva #{numero}", 404)
     return respuesta_ok(pasajero.a_diccionario(), f"Reserva #{numero} encontrada")
 
 
 @app.get("/api/asientos/<asiento>")
 def buscar_asiento(asiento):
-    """¿Quién está sentado en este asiento? (clic en un asiento rojo)"""
-    asiento = asiento.upper()                       # "7d" → "7D"
-    pasajero = revisar.pasajero_o_none(lista.buscar_por_asiento(asiento), "buscar_por_asiento")  # ✍
+    """Indica quién ocupa un asiento o si está disponible."""
+    asiento = asiento.upper()  # Unifica las consultas como 7d y 7D.
+    pasajero = revisar.pasajero_o_none(lista.buscar_por_asiento(asiento), "buscar_por_asiento")
     if pasajero is None:
-        return respuesta_ok(None, f"El asiento {asiento} está libre")      # libre NO es un error
+        return respuesta_ok(None, f"El asiento {asiento} está libre")
     return respuesta_ok(pasajero.a_diccionario(), f"En el {asiento} viaja {pasajero.nombre}")
 
 
 @app.get("/api/cedulas/<cedula>")
 def buscar_cedula(cedula):
-    """BUSCAR por cédula."""
-    pasajero = revisar.pasajero_o_none(lista.buscar_por_cedula(cedula), "buscar_por_cedula")    # ✍
+    """Localiza al pasajero asociado con la cédula indicada."""
+    pasajero = revisar.pasajero_o_none(lista.buscar_por_cedula(cedula), "buscar_por_cedula")
     if pasajero is None:
         return respuesta_error(f"Ningún pasajero tiene la cédula {cedula}", 404)
     return respuesta_ok(pasajero.a_diccionario(), "Pasajero encontrado")
 
 
-# ==============================================================
-#  ERRORES: en vez de romperse, Flask responde un JSON que explica
-#  qué pasó, y la página lo muestra en un mensaje.
-# ==============================================================
+# ──────────────────────────────────────────────────────────────
+# 🛠️ Manejo de errores de Flask y de la lista de pasajeros
+# ──────────────────────────────────────────────────────────────
 @app.errorhandler(NotImplementedError)
 def metodo_pendiente(error):
-    """Un método todavía tiene su línea  raise NotImplementedError(...)"""
-    metodo = str(error)                             # "listar"
+    """Informa qué método de la lista está pendiente de implementar."""
+    metodo = str(error)
     return jsonify({"ok": False, "pendiente": True, "metodo": metodo,
                     "mensaje": f"Falta implementar {metodo}() en lista_pasajeros.py"}), 501
 
 
 @app.errorhandler(revisar.ErrorEnTuMetodo)
 def metodo_con_problema(error):
-    """Un método retornó algo que no corresponde (lo detectó revisar.py)"""
+    """Devuelve el error detectado al revisar el resultado de un método."""
     return jsonify({"ok": False, "error_codigo": True, "mensaje": str(error)}), 500
 
 
 @app.errorhandler(Exception)
 def error_inesperado(error):
-    """Cualquier otro error de Python (por ejemplo AttributeError en tu código)"""
-    if isinstance(error, HTTPException):            # 404, 405...: rutas que no existen
+    """Conserva los códigos HTTP y registra las demás excepciones."""
+    if isinstance(error, HTTPException):
         return jsonify({"ok": False, "mensaje": f"{error.code} {error.name}"}), error.code
-    traceback.print_exc()                           # el detalle completo sale en la terminal
+    traceback.print_exc()  # El detalle de Python queda en la terminal.
     return jsonify({"ok": False, "error_codigo": True,
                     "mensaje": f"Error en el código Python → {type(error).__name__}: {error}"}), 500
 
+
 def leer_formulario():
-    """Saca los datos que mandó el JavaScript (en formato JSON)."""
-    datos = request.get_json(silent=True) or {}     # el cuerpo del pedido como dict (o {} si viene vacío)
-    nombre = str(datos.get("nombre", "")).strip()   # .get(clave, valor_si_no_existe)
+    """Lee y normaliza los campos enviados por el navegador."""
+    datos = request.get_json(silent=True) or {}  # Usa un diccionario vacío si falta el JSON.
+    nombre = str(datos.get("nombre", "")).strip()
     cedula = str(datos.get("cedula", "")).strip()
     edad = str(datos.get("edad", "")).strip()
     asiento = str(datos.get("asiento", "")).strip().upper()
-    return nombre, cedula, edad, asiento            # retorna 4 valores a la vez (una tupla)
+    return nombre, cedula, edad, asiento
 
 
 def validar_campos(nombre, cedula, edad, asiento):
-    """Revisa los datos. Retorna el problema (texto) o "" si todo está bien."""
+    """Devuelve el primer error de validación o una cadena vacía."""
     if len(nombre) < 2:
         return "Escribe el nombre del pasajero"
     if not (cedula.isdigit() and len(cedula) == 10):
         return "La cédula debe tener 10 dígitos"
     if not str(edad).isdigit() or int(edad) > 120:
         return "La edad debe ser un número entre 0 y 120"
-    if not asiento_existe(asiento):                 # (vuelo.py)
+    if not asiento_existe(asiento):
         return f"El asiento '{asiento}' no existe en este avión"
     return ""
 
 
+# ──────────────────────────────────────────────────────────────
+# 🎫 Gestión de reservas
+# ──────────────────────────────────────────────────────────────
 @app.post("/api/reservas")
 def reservar():
-    """AÑADIR: validar → crear Pasajero → ingresar → guardar JSON."""
+    """Valida el formulario, registra al pasajero y guarda la reserva."""
     nombre, cedula, edad, asiento = leer_formulario()
     problema = validar_campos(nombre, cedula, edad, asiento)
     if problema != "":
-        return respuesta_error(problema)            # 400 = datos incorrectos
+        return respuesta_error(problema)
 
-    # ¿El asiento está libre? ¿La cédula es nueva? Esto usa TUS métodos de búsqueda.
-    # Mientras no los programes, la reserva se hace igual pero SIN esta revisión (con un aviso).
+    # Si una búsqueda está pendiente, se registra un aviso y se continúa.
     avisos = []
-    try:                                            # try: intenta...
-        if lista.buscar_por_asiento(asiento) is not None:                                       # ✍
+    try:
+        if lista.buscar_por_asiento(asiento) is not None:
             return respuesta_error(f"El asiento {asiento} ya está reservado")
-    except NotImplementedError:                     # ...y si el método aún no existe:
+    except NotImplementedError:
         avisos.append("No se revisó si el asiento estaba libre: falta buscar_por_asiento()")
     try:
-        if lista.buscar_por_cedula(cedula) is not None:                                         # ✍
+        if lista.buscar_por_cedula(cedula) is not None:
             return respuesta_error(f"La cédula {cedula} ya tiene una reserva en este vuelo")
     except NotImplementedError:
         avisos.append("No se revisó si la cédula se repetía: falta buscar_por_cedula()")
 
     pasajero = Pasajero(persistencia.nuevo_numero(), nombre, cedula, int(edad), asiento)
-    lista.ingresar(pasajero)                        # ✅ el método resuelto: engancha al final
-    persistencia.guardar(lista)                     # 💾 escribe data/reservas.json
+    lista.ingresar(pasajero)
+    persistencia.guardar(lista)  # Guarda la lista actualizada en disco.
     mensaje = f"Reserva #{pasajero.numero} creada: {nombre} en el asiento {asiento}"
-    return respuesta_ok(pasajero.a_diccionario(), mensaje, avisos, 201)   # 201 = creado
+    return respuesta_ok(pasajero.a_diccionario(), mensaje, avisos, 201)
 
 
 @app.put("/api/reservas/<int:numero>")
 def modificar_reserva(numero):
-    """MODIFICAR nombre, edad y/o asiento de una reserva."""
+    """Actualiza el nombre, la edad o el asiento de una reserva existente."""
     nombre, cedula, edad, asiento = leer_formulario()
-    pasajero = revisar.pasajero_o_none(lista.buscar(numero), "buscar")                        # ✍
+    pasajero = revisar.pasajero_o_none(lista.buscar(numero), "buscar")
     if pasajero is None:
         return respuesta_error(f"No existe la reserva #{numero}", 404)
-    problema = validar_campos(nombre, pasajero.cedula, edad, asiento)   # la cédula no cambia
+    problema = validar_campos(nombre, pasajero.cedula, edad, asiento)  # Valida con la cédula registrada.
     if problema != "":
         return respuesta_error(problema)
 
     avisos = []
     try:
-        ocupante = lista.buscar_por_asiento(asiento)                                            # ✍
-        # el asiento nuevo debe estar libre... o ser el suyo (si no lo cambió)
-        if ocupante is not None and ocupante.numero != numero:
-            return respuesta_error(f"El asiento {asiento} ya es de {ocupante.nombre}")
+        pasajero_del_asiento = lista.buscar_por_asiento(asiento)
+        # El pasajero puede conservar su asiento o elegir uno libre.
+        if pasajero_del_asiento is not None and pasajero_del_asiento.numero != numero:
+            return respuesta_error(f"El asiento {asiento} ya es de {pasajero_del_asiento.nombre}")
     except NotImplementedError:
         avisos.append("No se revisó si el asiento nuevo estaba libre: falta buscar_por_asiento()")
 
-    cambiado = revisar.booleano(lista.modificar(numero, nombre, int(edad), asiento), "modificar")  # ✍
-    if not cambiado:
+    reserva_modificada = revisar.booleano(lista.modificar(numero, nombre, int(edad), asiento), "modificar")
+    if not reserva_modificada:
         return respuesta_error(f"No se pudo modificar la reserva #{numero}", 404)
     persistencia.guardar(lista)
-    actualizado = lista.buscar(numero)
-    return respuesta_ok(actualizado.a_diccionario(), f"Reserva #{numero} actualizada", avisos)
+    pasajero_actualizado = lista.buscar(numero)
+    return respuesta_ok(pasajero_actualizado.a_diccionario(), f"Reserva #{numero} actualizada", avisos)
 
 
 @app.delete("/api/reservas/<int:numero>")
 def eliminar_reserva(numero):
-    """ELIMINAR (cancelar) una reserva: el asiento vuelve a quedar libre."""
-    eliminado = revisar.pasajero_o_none(lista.eliminar(numero), "eliminar")                   # ✍
+    """Cancela la reserva y deja disponible el asiento correspondiente."""
+    eliminado = revisar.pasajero_o_none(lista.eliminar(numero), "eliminar")
     if eliminado is None:
         return respuesta_error(f"No existe la reserva #{numero}", 404)
     persistencia.guardar(lista)
@@ -241,15 +235,17 @@ def eliminar_reserva(numero):
 
 @app.post("/api/restaurar")
 def restaurar_datos():
-    """Botón 'Datos de ejemplo' (paso 30): por si tu código dañó las reservas."""
+    """Reemplaza las reservas actuales por los datos de ejemplo."""
     persistencia.restaurar(lista)
     return respuesta_ok(None, "Se restauraron las 12 reservas de ejemplo")
 
+
 @app.get("/api/progreso")
 def ver_progreso():
-    """Panel 'Progreso del backend': prueba tus métodos con una lista de práctica."""
+    """Entrega al panel los resultados de las pruebas de la lista."""
     return respuesta_ok(verificador.revisar_todo())
 
-# ===== ENCENDER EL SERVIDOR =====
+
+# 🚀 Inicio del servidor local
 if __name__ == "__main__":
     app.run(debug=True, port=5050)

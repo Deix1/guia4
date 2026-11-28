@@ -26,31 +26,31 @@ def cargar(lista, ruta=ARCHIVO):
         ruta = EJEMPLO                           # ...entonces usamos los datos de prueba
     # with open(...) abre el archivo y lo cierra solo al terminar. "r" = leer
     with open(ruta, "r", encoding="utf-8") as archivo:
-        contenido = json.load(archivo)           # texto JSON → dict de Python
+        datos_guardados = json.load(archivo)           # texto JSON → dict de Python
 
-    for d in contenido["reservas"]:              # cada d es un dict con los 5 datos
+    for d in datos_guardados["reservas"]:              # cada d es un dict con los 5 datos
         pasajero = Pasajero(d["numero"], d["nombre"], d["cedula"], d["edad"], d["asiento"])
         lista.ingresar(pasajero)                 # ✅ el ingresar de tu lista enlazada
 
-    siguiente_numero = contenido["siguiente_numero"]
+    siguiente_numero = datos_guardados["siguiente_numero"]
 
 
 def guardar(lista):
     """Recorre la lista enlazada (head → None) y escribe todo en el JSON."""
     reservas = []
-    actual = lista.head                          # el dedo en la cabeza
-    while actual is not None:                    # mientras haya vagón...
-        reservas.append(actual.data.a_diccionario())   # ...guardo su pasajero como dict
-        actual = actual.next                     # ...y avanzo
+    nodo_actual = lista.head                          # el dedo en la cabeza
+    while nodo_actual is not None:                    # mientras haya vagón...
+        reservas.append(nodo_actual.data.a_diccionario())   # ...guardo su pasajero como dict
+        nodo_actual = nodo_actual.next                     # ...y avanzo
         if len(reservas) > 1000:                 # seguro: un avión no tiene 1000 asientos
             raise RuntimeError("La lista no termina nunca: ¿un nodo se apunta a sí mismo?")
 
-    contenido = {"siguiente_numero": siguiente_numero, "reservas": reservas}
+    datos_guardados = {"siguiente_numero": siguiente_numero, "reservas": reservas}
     os.makedirs(CARPETA, exist_ok=True)          # crea data/ si no existe
     # "w" = escribir (borra lo anterior). indent=2 = bonito y legible.
     # ensure_ascii=False = guarda las tildes tal cual (Sofía y no Sofía)
     with open(ARCHIVO, "w", encoding="utf-8") as archivo:
-        json.dump(contenido, archivo, ensure_ascii=False, indent=2)   # dict → texto JSON
+        json.dump(datos_guardados, archivo, ensure_ascii=False, indent=2)   # dict → texto JSON
 
 
 def nuevo_numero():

@@ -29,10 +29,10 @@ VUELO = {
 def total_asientos():
     """Calcula cuántos asientos tiene el avión (68)."""
     # filas de Ejecutiva x asientos por fila Ejecutiva
-    ejecutiva = VUELO["filas_ejecutiva"] * len(VUELO["letras_ejecutiva"])
+    asientos_ejecutiva = VUELO["filas_ejecutiva"] * len(VUELO["letras_ejecutiva"])
     # filas de Económica x asientos por fila Económica
-    economica = (VUELO["filas"] - VUELO["filas_ejecutiva"]) * len(VUELO["letras_economica"])
-    return ejecutiva + economica
+    asientos_economica = (VUELO["filas"] - VUELO["filas_ejecutiva"]) * len(VUELO["letras_economica"])
+    return asientos_ejecutiva + asientos_economica
 
 
 def separar_asiento(asiento):
@@ -40,11 +40,11 @@ def separar_asiento(asiento):
     asiento = str(asiento).strip().upper()   # quitamos espacios y pasamos a mayúsculas
     if len(asiento) < 2:                     # "A" o "" no son asientos válidos
         return 0, ""
-    fila_texto = asiento[:-1]                # todo menos la última letra  → "12"
+    texto_fila = asiento[:-1]                # todo menos la última letra  → "12"
     letra = asiento[-1]                      # solo la última letra        → "A"
-    if not fila_texto.isdigit():             # "XA" no sirve: la fila debe ser un número
+    if not texto_fila.isdigit():             # "XA" no sirve: la fila debe ser un número
         return 0, ""
-    return int(fila_texto), letra            # convertimos "12" en el número 12
+    return int(texto_fila), letra            # convertimos "12" en el número 12
 
 
 def clase_de_asiento(asiento):

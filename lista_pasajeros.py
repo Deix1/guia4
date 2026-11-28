@@ -1,170 +1,138 @@
-# ==============================================================
-#  lista_pasajeros.py  ·  Lista enlazada de pasajeros
-#  ✍ ESTE ES EL ARCHIVO DONDE TRABAJAS TÚ
-# --------------------------------------------------------------
-#        head
-#         |
-#         v
-#    +----------+---+    +----------+---+    +----------+---+
-#    | #1005    | o-+--->| #1002    | o-+--->| #1009    | o-+---> None
-#    | Diana 3C |   |    | Ana 1A   |   |    | Luis 7D  |   |
-#    +----------+---+    +----------+---+    +----------+---+
-#       data    next        data    next        data    next
+# ──────────────────────────────────────────────────────────────
+# 🧳 AeroLista · Lista enlazada de pasajeros
 #
-#  Los pasajeros quedan en ORDEN DE LLEGADA (el orden en que reservaron).
+# Las reservas se guardan en el orden en que se registran.
+# head apunta a la primera reserva y next enlaza cada nodo
+# con el siguiente. El último nodo tiene next en None.
 #
-#  ✅ Ya funcionan: la clase Nodo, el constructor __init__ y ingresar.
-#  ✍ Tú implementas los otros 9 métodos. Reglas:
-#     1. Recorre SIEMPRE con el patrón de la Unidad 3:
-#            actual = self.head
-#            while actual is not None:
-#                ...
-#                actual = actual.next
-#     2. NO conviertas la lista enlazada en una list de Python para
-#        buscar, modificar o eliminar (nada de list(), in, index, sort).
-#     3. La ÚNICA list de Python permitida es el RESULTADO de listar()
-#        y de filtrar_por_clase(): es la "caja" que Flask envía al navegador.
-#     4. La clase NUNCA hace print() ni input(): RETORNA valores.
-#     5. Para empezar un método, BORRA su línea  raise NotImplementedError(...)
-#        y escribe tu código en su lugar.
-# ==============================================================
+#     head → [#1005] → [#1002] → [#1009] → None
+#
+# 🔗 Para recorrer la lista, empieza en self.head y avanza
+# con nodo_actual.next hasta llegar a None.
+# Las búsquedas, los cambios y las bajas operan sobre los nodos.
+# listar() y filtrar_por_clase() devuelven listas de Python.
+# Los métodos devuelven resultados sin usar print() ni input().
+# ──────────────────────────────────────────────────────────────
 
 from pasajero import Pasajero
 
 
 class Nodo:
-    """Un vagón del tren: lleva un pasajero (data) y el enganche al siguiente (next)."""
+    """Guarda un pasajero y la referencia al siguiente nodo."""
 
     def __init__(self, data):
-        self.data = data          # el Pasajero que viaja en este vagón
-        self.next = None          # al nacer no está enganchado a nadie
+        self.data = data
+        self.next = None  # El nodo empieza sin sucesor.
 
 
 class ListaPasajeros:
-    """Lista enlazada simple con todas las reservas del vuelo."""
+    """Mantiene las reservas del vuelo en orden de registro."""
 
-    # ----------------------------------------------------------
-    # ✅ EJEMPLO RESUELTO 1: el constructor
-    # ----------------------------------------------------------
     def __init__(self):
-        self.head = None          # la cabeza: el primer nodo (None = avión vacío)
-        self.cantidad = 0         # cuántas reservas (nodos) hay
+        self.head = None  # Referencia al primer nodo cuando hay reservas.
+        self.cantidad = 0  # Total de reservas registradas.
 
-    # ----------------------------------------------------------
-    # ✅ EJEMPLO RESUELTO 2: ingresar (= insertar_final de la Unidad 3)
-    #    Engancha un pasajero NUEVO al final del tren.
-    # ----------------------------------------------------------
+    # ➕ Registro de una reserva
     def ingresar(self, pasajero):
-        nuevo = Nodo(pasajero)                # 1. creo el vagón con el pasajero
+        nuevo = Nodo(pasajero)
 
-        if self.head is None:                 # 2a. Lista vacía:
-            self.head = nuevo                 #     el nuevo es la cabeza
-        else:                                 # 2b. Lista con nodos:
-            actual = self.head                #     pongo el dedo en la cabeza
-            while actual.next is not None:    #     mientras NO sea el último...
-                actual = actual.next          #     ...avanzo un vagón
-            actual.next = nuevo               #     el último ahora apunta al nuevo
+        if self.head is None:
+            self.head = nuevo  # La primera reserva pasa a ser la cabeza.
+        else:
+            nodo_actual = self.head
+            while nodo_actual.next is not None:
+                nodo_actual = nodo_actual.next
+            nodo_actual.next = nuevo  # Enlaza la reserva al final.
 
-        self.cantidad = self.cantidad + 1     # 3. hay una reserva más
+        self.cantidad = self.cantidad + 1
         return True
 
-    # ==========================================================
-    # ✍ TAREA · implementa estos métodos (en este orden te será más fácil)
-    # ==========================================================
+    # 🔎 Consultas de la lista
 
     def esta_vacia(self):
-        """Retorna True si no hay ninguna reserva; False si hay al menos una.
-        Pista: mira self.head."""
+        """Devuelve True cuando la lista no tiene un primer nodo."""
         return self.head is None
 
     def longitud(self):
-        """Retorna cuántas reservas hay.
-        Pista: no recorras nada, ya tienes self.cantidad."""
+        """Devuelve el total registrado en el contador."""
         return self.cantidad
 
     def listar(self):
-        """Retorna una list de Python con TODOS los Pasajero, en orden:
-        desde head hasta el último. Si está vacía retorna [].
-        ⚠ Guarda el pasajero (actual.data), no el nodo.
-        👉 Cuando funcione, ¡el avión se pinta con los asientos ocupados!"""
+        """Devuelve los pasajeros en orden de registro o [] si la lista está vacía."""
         pasajeros = []
-        actual = self.head
-        while actual is not None:
-            pasajeros.append(actual.data)
-            actual = actual.next
+        nodo_actual = self.head
+        while nodo_actual is not None:
+            pasajeros.append(nodo_actual.data)
+            nodo_actual = nodo_actual.next
         return pasajeros
 
     def buscar(self, numero):
-        """Búsqueda lineal por número de reserva (int).
-        Retorna el Pasajero encontrado o None si no existe."""
-        actual = self.head
-        while actual is not None:
-            if actual.data.numero == numero:
-                return actual.data
-            actual = actual.next
+        """Devuelve el pasajero con ese número de reserva o None."""
+        nodo_actual = self.head
+        while nodo_actual is not None:
+            if nodo_actual.data.numero == numero:
+                return nodo_actual.data
+            nodo_actual = nodo_actual.next
         return None
 
     def buscar_por_asiento(self, asiento):
-        """Retorna el Pasajero sentado en ese asiento ("7D") o None si está libre.
-        👉 Flask lo usa al hacer clic en un asiento rojo y para no
-           vender dos veces el mismo asiento."""
-        actual = self.head
-        while actual is not None:
-            if actual.data.asiento == asiento:
-                return actual.data
-            actual = actual.next
+        """Devuelve quién ocupa el asiento indicado o None si está libre."""
+        nodo_actual = self.head
+        while nodo_actual is not None:
+            if nodo_actual.data.asiento == asiento:
+                return nodo_actual.data
+            nodo_actual = nodo_actual.next
         return None
 
     def buscar_por_cedula(self, cedula):
-        """Retorna el Pasajero con esa cédula (str) o None.
-        👉 Flask lo usa para que una persona no reserve dos asientos."""
-        actual = self.head
-        while actual is not None:
-            if actual.data.cedula == cedula:
-                return actual.data
-            actual = actual.next
+        """Devuelve el pasajero con esa cédula o None si no hay coincidencia."""
+        nodo_actual = self.head
+        while nodo_actual is not None:
+            if nodo_actual.data.cedula == cedula:
+                return nodo_actual.data
+            nodo_actual = nodo_actual.next
         return None
 
+    # 📝 Actualización y cancelación de reservas
+
     def modificar(self, numero, nuevo_nombre, nueva_edad, nuevo_asiento):
-        """Cambia nombre, edad y asiento del pasajero con ese número.
-        Usa buscar(). El nodo NO cambia de lugar en la lista: solo cambia su carga.
-        Retorna True si lo modificó, False si no existe."""
+        """Actualiza los datos del pasajero en su posición actual.
+
+        Devuelve True si encuentra la reserva y False si el número no existe.
+        """
         pasajero = self.buscar(numero)
         if pasajero is None:
             return False
         pasajero.nombre = nuevo_nombre
-        pasajero.edad = nueva_edad 
+        pasajero.edad = nueva_edad
         pasajero.asiento = nuevo_asiento
         return True
 
     def eliminar(self, numero):
-        """Cancela la reserva: desengancha el nodo que tiene ese número.
-        Piensa en los casos: lista vacía · es la cabeza · está en medio o al
-        final · no existe. ¡No olvides restar self.cantidad!
-        Retorna el Pasajero eliminado, o None si no existía."""
-        actual = self.head
-        anterior = None
-        while actual is not None:
-            if actual.data.numero == numero:
-                pasajero = actual.data
-                if anterior is None:
-                    self.head = actual.next
+        """Quita la reserva y devuelve el pasajero eliminado o None."""
+        nodo_actual = self.head
+        nodo_anterior = None
+        while nodo_actual is not None:
+            if nodo_actual.data.numero == numero:
+                pasajero = nodo_actual.data
+                if nodo_anterior is None:
+                    self.head = nodo_actual.next
                 else:
-                    anterior.next = actual.next
+                    nodo_anterior.next = nodo_actual.next
                 self.cantidad = self.cantidad - 1
                 return pasajero
-            anterior = actual
-            actual = actual.next
+            nodo_anterior = nodo_actual
+            nodo_actual = nodo_actual.next
         return None
 
+    # 💺 Consulta por clase de asiento
+
     def filtrar_por_clase(self, clase):
-        """Retorna una list con los pasajeros de esa clase ("Ejecutiva" o
-        "Económica"), en el mismo orden de la lista.
-        Pista: cada pasajero sabe su clase con  pasajero.clase()"""
+        """Devuelve los pasajeros de la clase indicada en orden de registro."""
         pasajeros = []
-        actual = self.head
-        while actual is not None:
-            if actual.data.clase() == clase:
-                pasajeros.append(actual.data)
-            actual = actual.next
+        nodo_actual = self.head
+        while nodo_actual is not None:
+            if nodo_actual.data.clase() == clase:
+                pasajeros.append(nodo_actual.data)
+            nodo_actual = nodo_actual.next
         return pasajeros
